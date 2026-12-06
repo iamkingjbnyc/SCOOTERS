@@ -37,10 +37,25 @@ function row(label, value) {
   return `<tr><td style="padding:6px 12px 6px 0;color:#555;vertical-align:top;white-space:nowrap"><b>${esc(label)}</b></td><td style="padding:6px 0">${esc(value)}</td></tr>`;
 }
 
+// Vapi "Structured Outputs" return one text value of "key: value" lines (see the phone_order output).
+function parseOrder(outputs) {
+  const d = {};
+  for (const o of Object.values(outputs || {})) {
+    const r = o && o.result;
+    if (typeof r !== 'string') continue;
+    for (const line of r.split('\n')) {
+      const m = line.match(/^\s*(\w+)\s*:\s*(.*)$/);
+      if (m) d[m[1]] = m[2].trim();
+    }
+    break;
+  }
+  return d;
+}
+
 function buildEmail(msg) {
   const call = msg.call || {};
   const analysis = msg.analysis || {};
-  const d = analysis.structuredData || {};
+  const d = analysis.structuredData || parseOrder(msg.artifact?.structuredOutputs);
   const callerNumber = call.customer?.number || msg.customer?.number || '';
   const kind = LABELS[d.callType] || 'Phone call';
   const who = d.customerName || fmtPhone(d.phone || callerNumber) || 'Unknown caller';
