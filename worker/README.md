@@ -37,3 +37,17 @@ balance due. Deploy it the same way and add its URL in Stripe → Developers →
 
 The Worker re-reads prices from the live site and recomputes every amount itself, so a customer cannot
 change a price or the deposit in their browser.
+
+## Phone-order emails (Vapi assistant "Max")
+`worker/vapi-orders-worker.js` receives Vapi's end-of-call report and emails the order/callback to
+sales@nycatvwarehouse.com (via Resend).
+1. **Resend:** create a free account at resend.com, add and verify the domain `nycatvwarehouse.com`
+   (a few DNS records), and create an API key.
+2. **Cloudflare:** Workers & Pages -> Create -> Hello World -> name it `nycatv-phone-orders` -> Deploy -> Edit code ->
+   paste `worker/vapi-orders-worker.js` -> Deploy. Then Settings -> Variables and Secrets:
+   - Variable `TO_EMAIL` = `sales@nycatvwarehouse.com`
+   - Variable `FROM_EMAIL` = `NYC ATV Phone Orders <orders@nycatvwarehouse.com>`
+   - **Secret** `RESEND_API_KEY` = the Resend key
+   - **Secret** `VAPI_SECRET` = any long random string (also used in Vapi, step 3)
+3. **Vapi:** assistant -> Advanced -> Messaging: Server URL = the Worker URL, secret = the same `VAPI_SECRET`,
+   Server Messages = `end-of-call-report` only. Analysis tab -> Structured Data uses the schema in the setup doc.
